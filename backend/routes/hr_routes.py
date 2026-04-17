@@ -434,7 +434,7 @@ async def generate_payroll(month: int, year: int, current_user: dict = Depends(g
             late_deductions = (late_deduction_pct / 100) * base_salary * excess
         absence_deductions = absent_count * daily_rate * (absence_deduction_pct / 100) * 100
         total_deductions = round(late_deductions + absence_deductions, 2)
-        net_salary = round(base_salary - total_deductions, 2)
+        net_salary = max(0.0, round(base_salary - total_deductions, 2))
 
         payroll_doc = {
             "employee_id": emp_id,

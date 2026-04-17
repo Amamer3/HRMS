@@ -124,6 +124,7 @@ Requirements:
 ## P0 Backlog (Next Priority)
 - [ ] Mobile-responsive testing (attendance check-in on mobile)
 - [ ] Leave balance tracking per employee (Annual: 14d, Sick: 14d)
+- [x] Net salary capped at 0 (can't be negative) — fixed Feb 2026
 
 ## P1 Backlog
 - [ ] Export to CSV/PDF (payroll reports)
