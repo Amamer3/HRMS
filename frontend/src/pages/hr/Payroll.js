@@ -1,7 +1,72 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, FileText } from "lucide-react";
+import { RefreshCw, FileText, X, Printer } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+
+function PayslipModal({ record, onClose }) {
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const handlePrint = () => window.print();
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-md print:shadow-none print:rounded-none" id="payslip-content">
+        <div className="flex items-center justify-between p-4 border-b border-gray-100 print:hidden">
+          <p className="text-sm font-semibold text-gray-700">Payslip Preview</p>
+          <div className="flex items-center gap-2">
+            <button onClick={handlePrint} data-testid="print-payslip-btn"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-medium transition-colors">
+              <Printer className="w-3.5 h-3.5" />Print
+            </button>
+            <button onClick={onClose} className="p-1 rounded hover:bg-gray-100 text-gray-400">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        <div className="p-6">
+          {/* Header */}
+          <div className="text-center border-b border-gray-200 pb-4 mb-4">
+            <div className="w-10 h-10 bg-emerald-700 rounded-lg mx-auto flex items-center justify-center mb-2">
+              <span className="text-white font-bold text-sm">EE</span>
+            </div>
+            <p className="font-bold text-gray-900">Echt Environmental Service Limited</p>
+            <p className="text-xs text-gray-500 mt-0.5">PAYSLIP — {MONTHS[(record.month || 1) - 1]} {record.year}</p>
+          </div>
+          {/* Employee Info */}
+          <div className="grid grid-cols-2 gap-2 mb-4 text-sm">
+            <div><span className="text-xs text-gray-400">Employee</span><p className="font-medium text-gray-800">{record.employee_name}</p></div>
+            <div><span className="text-xs text-gray-400">ID</span><p className="font-medium text-gray-800">{record.employee_id}</p></div>
+            <div><span className="text-xs text-gray-400">Department</span><p className="text-gray-700">{record.department}</p></div>
+            <div><span className="text-xs text-gray-400">Period</span><p className="text-gray-700">{MONTHS[(record.month || 1) - 1]} {record.year}</p></div>
+          </div>
+          {/* Attendance */}
+          <div className="bg-gray-50 rounded-lg p-3 mb-4 grid grid-cols-3 gap-2 text-center text-sm">
+            <div><p className="text-xs text-gray-400">Present</p><p className="font-semibold text-emerald-700">{record.present_days}</p></div>
+            <div><p className="text-xs text-gray-400">Absent</p><p className="font-semibold text-red-500">{record.absent_days}</p></div>
+            <div><p className="text-xs text-gray-400">Late</p><p className="font-semibold text-amber-600">{record.late_count}</p></div>
+          </div>
+          {/* Earnings & Deductions */}
+          <table className="w-full text-sm mb-4">
+            <thead><tr className="border-b border-gray-100">
+              <th className="text-left py-1.5 text-xs font-semibold text-gray-500 uppercase">Description</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-500 uppercase">Amount (MYR)</th>
+            </tr></thead>
+            <tbody>
+              <tr className="border-b border-gray-50"><td className="py-1.5 text-gray-700">Base Salary</td><td className="py-1.5 text-right text-gray-900 font-medium">{(record.base_salary || 0).toLocaleString()}</td></tr>
+              {(record.bonus || 0) > 0 && <tr className="border-b border-gray-50"><td className="py-1.5 text-emerald-700">Bonus</td><td className="py-1.5 text-right text-emerald-700">+{(record.bonus).toLocaleString()}</td></tr>}
+              {(record.late_deductions || 0) > 0 && <tr className="border-b border-gray-50"><td className="py-1.5 text-red-500">Late Deductions</td><td className="py-1.5 text-right text-red-500">-{(record.late_deductions).toFixed(2)}</td></tr>}
+              {(record.absence_deductions || 0) > 0 && <tr className="border-b border-gray-50"><td className="py-1.5 text-red-500">Absence Deductions</td><td className="py-1.5 text-right text-red-500">-{(record.absence_deductions).toFixed(2)}</td></tr>}
+            </tbody>
+          </table>
+          {/* Total */}
+          <div className="bg-emerald-700 rounded-lg p-3 flex items-center justify-between text-white">
+            <span className="font-semibold">Net Salary</span>
+            <span className="text-xl font-bold">RM {(record.net_salary || 0).toLocaleString()}</span>
+          </div>
+          <p className="text-center text-xs text-gray-400 mt-3">This is a computer-generated payslip. No signature required.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const STATUS_BADGE = {
   generated: "bg-blue-100 text-blue-700",
@@ -18,6 +83,7 @@ export default function Payroll() {
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState("");
+  const [viewPayslip, setViewPayslip] = useState(null);
 
   const canGenerate = ["super_admin", "hr_admin"].includes(user?.role);
 
@@ -51,6 +117,7 @@ export default function Payroll() {
   const total_deductions = payrolls.reduce((s, p) => s + (p.total_deductions || 0), 0);
 
   return (
+    <>
     <div className="space-y-5" data-testid="payroll-page">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -118,14 +185,15 @@ export default function Payroll() {
             <table className="w-full text-sm" data-testid="payroll-table">
               <thead className="border-b border-gray-100 bg-gray-50">
                 <tr>
-                  {["Employee", "Department", "Base Salary", "Present", "Absent", "Late", "Deductions", "Net Salary", "Status"].map(h => (
+                  {["Employee", "Department", "Base Salary", "Present", "Absent", "Late", "Deductions", "Net Salary", "Status", "Payslip"].map(h => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {payrolls.map((p) => (
-                  <tr key={p.id} className="border-b border-gray-50 hover:bg-gray-50">
+                  <tr key={p.id} className="border-b border-gray-50 hover:bg-gray-50 cursor-pointer"
+                    onClick={() => setViewPayslip(p)} data-testid={`payroll-row-${p.id}`}>
                     <td className="px-4 py-3">
                       <p className="font-medium text-gray-800">{p.employee_name}</p>
                       <p className="text-xs text-gray-400">{p.employee_id}</p>
@@ -142,6 +210,13 @@ export default function Payroll() {
                         {p.status}
                       </span>
                     </td>
+                    <td className="px-4 py-3">
+                      <button onClick={(e) => { e.stopPropagation(); setViewPayslip(p); }}
+                        data-testid={`view-payslip-${p.id}`}
+                        className="text-xs text-emerald-600 hover:text-emerald-800 font-medium hover:underline">
+                        View
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -150,5 +225,7 @@ export default function Payroll() {
         )}
       </div>
     </div>
+    {viewPayslip && <PayslipModal record={viewPayslip} onClose={() => setViewPayslip(null)} />}
+    </>
   );
 }
