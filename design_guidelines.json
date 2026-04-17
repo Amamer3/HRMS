@@ -1,0 +1,107 @@
+{
+  "project_context": {
+    "name": "Echt Environmental Service HR & Ops System",
+    "theme": "Light",
+    "archetype": "Organic & Earthy (Archetype 1) adapted for Enterprise SaaS",
+    "description": "Comprehensive Dashboard SaaS for HR (GPS check-in), Operations, IT, and Finance."
+  },
+  "typography": {
+    "fonts": {
+      "headings": "Cabinet Grotesk",
+      "body": "IBM Plex Sans"
+    },
+    "hierarchy": {
+      "h1": "text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-gray-900",
+      "h2": "text-2xl md:text-3xl font-semibold tracking-tight text-gray-900",
+      "h3": "text-xl font-medium text-gray-800",
+      "body": "text-base text-gray-600 leading-relaxed",
+      "labels": "text-xs font-semibold uppercase tracking-widest text-gray-500"
+    }
+  },
+  "colors": {
+    "primary": {
+      "base": "#059669",
+      "dark": "#064E3B",
+      "light": "#D1FAE5",
+      "accent": "#10B981"
+    },
+    "background": {
+      "app": "#F9FAFB",
+      "surface": "#FFFFFF",
+      "sidebar": "#FFFFFF",
+      "overlay": "rgba(6, 78, 59, 0.4)"
+    },
+    "text": {
+      "main": "#111827",
+      "muted": "#4B5563",
+      "inverse": "#FFFFFF"
+    },
+    "border": {
+      "default": "#E5E7EB",
+      "focus": "#10B981"
+    },
+    "status": {
+      "success": "#059669",
+      "warning": "#D97706",
+      "error": "#DC2626",
+      "info": "#2563EB"
+    }
+  },
+  "spacing_and_layout": {
+    "grid": "Control Room Grid (grid-cols-1 md:grid-cols-3 lg:grid-cols-4) with gap-4 or gap-6 for dashboards.",
+    "containers": "Flat rectangular UI, max 8px border-radius (rounded-lg). Generous internal padding (p-6) for content blocks.",
+    "sidebar": "Fixed width 256px (w-64) on desktop, hidden on mobile with hamburger toggle."
+  },
+  "components": {
+    "cards": "bg-white border border-gray-200 rounded-lg shadow-sm. No heavy dropshadows. Hover state: border-emerald-200 shadow-md transition-all duration-200.",
+    "buttons": {
+      "primary": "bg-emerald-700 hover:bg-emerald-800 text-white font-medium rounded-md px-4 py-2 transition-colors",
+      "secondary": "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 rounded-md px-4 py-2 transition-colors",
+      "danger": "bg-red-600 hover:bg-red-700 text-white font-medium rounded-md px-4 py-2"
+    },
+    "inputs": "bg-white border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-gray-900 w-full",
+    "tables": "w-full text-left text-sm text-gray-600. Headers uppercase text-xs tracking-wider border-b border-gray-200 text-gray-500 py-3. Rows hover:bg-gray-50.",
+    "badges": "px-2.5 py-0.5 rounded-full text-xs font-medium. (e.g., bg-emerald-100 text-emerald-800 for Active/Approved).",
+    "tabs": "flex space-x-4 border-b border-gray-200. Active tab: border-b-2 border-emerald-600 text-emerald-600 font-medium. Inactive: text-gray-500 hover:text-gray-700."
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "stroke-2, crisp, size 20px (w-5 h-5) for standard icons, 16px (w-4 h-4) for dense tables or labels."
+  },
+  "media": {
+    "images": [
+      {
+        "category": "logo",
+        "url": "https://static.prod-images.emergentagent.com/jobs/72e437af-cda5-4458-8af4-6825629226a8/images/6901339633feb82747070b867c5ae1153dd9e828a682e359c586ae874249cb03.png",
+        "description": "Echt Environmental Service corporate logo (geometric leaf/drop in emerald green)."
+      },
+      {
+        "category": "login_background",
+        "url": "https://images.unsplash.com/photo-1775256787221-27967507147a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzl8MHwxfHNlYXJjaHwxfHxlbnZpcm9ubWVudGFsJTIwZ3JlZW4lMjBjb3Jwb3JhdGUlMjBidWlsZGluZ3xlbnwwfHx8fDE3NzY0NDQxODR8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Environmental green corporate building interior/exterior. Use on the right half of the login split-screen with an overlay."
+      }
+    ]
+  },
+  "accessibility_and_motion": {
+    "motion": "Subtle transitions only. transition-all duration-200 ease-in-out on interactive elements.",
+    "accessibility": "Ensure 4.5:1 contrast. focus:ring-2 required on inputs and buttons.",
+    "hover_states": "Always specify explicit text color on hover (e.g., hover:bg-emerald-50 hover:text-emerald-700).",
+    "testing": "All interactive and key informational elements MUST include a data-testid attribute in kebab-case."
+  },
+  "module_specific_rules": {
+    "HR": "Mobile-first view for GPS attendance (large simple buttons, big maps/status). Use dense lists for employee directories. Include visual calendars for shift scheduling.",
+    "Operations": "High-density data tables for client records. Conversation logs need a clean timeline or chat interface.",
+    "IT": "Ticketing system must use prominent priority badges (Red for High, Amber for Medium, Green for Low).",
+    "Finance": "Strict tabular layouts with clear monetary formatting and approval status badges."
+  },
+  "instructions_to_main_agent": [
+    "Use standard React functional components in plain Javascript (.js/.jsx files). DO NOT use .tsx or TypeScript.",
+    "Implement a split-screen layout for the Login page. Left side: clean white form container. Right side: login_background image covered with a dark emerald overlay (bg-emerald-900/40 blend-multiply).",
+    "Use React Router for navigation with nested routes.",
+    "The main application wrapper should feature a persistent left sidebar (collapsible on mobile) and a top header containing the user profile and notifications.",
+    "Sidebar navigation links must highlight the active route using bg-emerald-50 text-emerald-700 and a subtle left border.",
+    "Ensure the HR GPS Check-in page is heavily optimized for mobile (large touch targets, clear location status).",
+    "Every button, input, tab, and navigation link MUST have a corresponding data-testid attribute (e.g., data-testid='login-submit-button').",
+    "Do NOT use a dark theme. Keep the UI bright, clean, and legible, utilizing the 'Organic & Earthy' corporate emerald green accent over white and light-gray backgrounds."
+  ]
+}
