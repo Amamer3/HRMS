@@ -379,6 +379,97 @@ async def delete_leave(leave_id: str, current_user: dict = Depends(get_current_u
     return {"message": "Cancelled"}
 
 
+# Leave balance entitlements per year
+LEAVE_ENTITLEMENTS = {
+    "annual":    {"label": "Annual Leave",      "days": 14},
+    "sick":      {"label": "Medical / Sick",     "days": 14},
+    "emergency": {"label": "Emergency Leave",   "days": 3},
+    "personal":  {"label": "Personal Leave",    "days": 3},
+    "wfh":       {"label": "Work From Home",    "days": 30},
+    "unpaid":    {"label": "Unpaid Leave",       "days": 999},
+}
+
+
+@router.get("/leave/balance")
+async def get_leave_balance(
+    year: int = 0,
+    employee_id: str = "",
+    current_user: dict = Depends(get_current_user)
+):
+    if not year:
+        year = datetime.now(timezone.utc).year
+    year_str = str(year)
+
+    # Single employee: own balance or admin querying specific employee
+    if current_user["role"] == "employee":
+        target_emp_id = current_user.get("employee_id", current_user.get("id"))
+    else:
+        target_emp_id = employee_id or None
+
+    if target_emp_id:
+        leaves = await find_all(db.leave_requests, {
+            "employee_id": target_emp_id,
+            "status": "approved",
+            "start_date": {"$regex": f"^{year_str}"}
+        })
+        used: dict = {}
+        for lv in leaves:
+            lt = lv.get("leave_type", "annual")
+            used[lt] = used.get(lt, 0) + lv.get("days", 0)
+
+        balances = []
+        for lt, info in LEAVE_ENTITLEMENTS.items():
+            allocated = info["days"]
+            u = used.get(lt, 0)
+            balances.append({
+                "type": lt,
+                "label": info["label"],
+                "allocated": allocated,
+                "used": u,
+                "remaining": max(0, allocated - u) if allocated < 999 else None,
+            })
+        return {"employee_id": target_emp_id, "year": year, "balances": balances}
+
+    # Admin: all active employees
+    employees = await find_all(db.employees, {"status": "active"})
+    all_leaves = await find_all(db.leave_requests, {
+        "status": "approved",
+        "start_date": {"$regex": f"^{year_str}"}
+    })
+
+    leave_by_emp: dict = {}
+    for lv in all_leaves:
+        eid = lv.get("employee_id")
+        lt = lv.get("leave_type", "annual")
+        if eid not in leave_by_emp:
+            leave_by_emp[eid] = {}
+        leave_by_emp[eid][lt] = leave_by_emp[eid].get(lt, 0) + lv.get("days", 0)
+
+    result = []
+    for emp in employees:
+        eid = emp.get("employee_id")
+        used = leave_by_emp.get(eid, {})
+        balances = []
+        for lt, info in LEAVE_ENTITLEMENTS.items():
+            allocated = info["days"]
+            u = used.get(lt, 0)
+            balances.append({
+                "type": lt,
+                "label": info["label"],
+                "allocated": allocated,
+                "used": u,
+                "remaining": max(0, allocated - u) if allocated < 999 else None,
+            })
+        result.append({
+            "employee_id": eid,
+            "employee_name": emp.get("name"),
+            "department": emp.get("department"),
+            "year": year,
+            "balances": balances,
+        })
+    return result
+
+
 # ===== PAYROLL =====
 @router.get("/payroll")
 async def list_payroll(

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Check, X, Trash2 } from "lucide-react";
+import { Plus, Check, X, Trash2, TrendingDown } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
@@ -27,6 +27,48 @@ const TYPE_BADGE = {
   unpaid: "bg-gray-100 text-gray-700",
 };
 
+// Balance color based on how much is remaining
+function balanceColor(remaining, allocated) {
+  if (remaining === null) return "text-gray-500"; // unlimited
+  const pct = remaining / allocated;
+  if (pct > 0.4) return "text-emerald-700";
+  if (pct > 0.15) return "text-amber-600";
+  return "text-red-600";
+}
+
+function BalanceCard({ balance }) {
+  const isUnlimited = balance.allocated >= 999;
+  const pct = isUnlimited ? 100 : ((balance.remaining / balance.allocated) * 100);
+  const color = balanceColor(balance.remaining, balance.allocated);
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg p-3 flex flex-col gap-1.5"
+      data-testid={`balance-card-${balance.type}`}>
+      <p className="text-xs text-gray-500 font-medium leading-tight">{balance.label}</p>
+      <div className="flex items-end justify-between">
+        <p className={`text-xl font-bold ${color}`}>
+          {isUnlimited ? "∞" : balance.remaining}
+        </p>
+        {!isUnlimited && (
+          <p className="text-xs text-gray-400">{balance.used}/{balance.allocated}</p>
+        )}
+      </div>
+      {!isUnlimited && (
+        <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all ${
+              pct > 40 ? "bg-emerald-500" : pct > 15 ? "bg-amber-400" : "bg-red-500"
+            }`}
+            style={{ width: `${Math.max(2, pct)}%` }}
+          />
+        </div>
+      )}
+      {!isUnlimited && (
+        <p className="text-xs text-gray-400">{isUnlimited ? "No limit" : "days remaining"}</p>
+      )}
+    </div>
+  );
+}
+
 export default function Leave() {
   const { user } = useAuth();
   const [tab, setTab] = useState("my");
@@ -36,11 +78,15 @@ export default function Leave() {
   const [form, setForm] = useState({ leave_type: "annual", days: 1, reason: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [balances, setBalances] = useState([]);
+  const currentYear = new Date().getFullYear();
 
   const canApprove = ["super_admin", "hr_admin", "manager"].includes(user?.role);
   const isManager = canApprove;
 
-  useEffect(() => { loadLeave(); }, [tab]);
+  useEffect(() => { loadLeave(); }, [tab]); // eslint-disable-line
+
+  useEffect(() => { loadBalance(); }, []); // eslint-disable-line
 
   const loadLeave = async () => {
     setLoading(true);
@@ -50,6 +96,21 @@ export default function Leave() {
       setLeaves(data);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
+  };
+
+  const loadBalance = async () => {
+    try {
+      const empId = user?.employee_id;
+      const query = empId
+        ? `/leave/balance?year=${currentYear}&employee_id=${empId}`
+        : `/leave/balance?year=${currentYear}`;
+      const { data } = await api.get(query);
+      if (Array.isArray(data)) {
+        setBalances([]);
+      } else {
+        setBalances(data.balances || []);
+      }
+    } catch (e) { console.error(e); }
   };
 
   const handleApprove = async (id) => {
@@ -98,6 +159,23 @@ export default function Leave() {
           <Plus className="w-4 h-4" />New Request
         </button>
       </div>
+
+      {/* Leave Balance Cards */}
+      {balances.length > 0 && (
+        <div data-testid="leave-balance-section">
+          <div className="flex items-center gap-2 mb-2">
+            <TrendingDown className="w-4 h-4 text-gray-400" />
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              My Leave Balance — {currentYear}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {balances
+              .filter(b => b.type !== "unpaid")
+              .map(b => <BalanceCard key={b.type} balance={b} />)}
+          </div>
+        </div>
+      )}
 
       {/* Tabs */}
       {isManager && (

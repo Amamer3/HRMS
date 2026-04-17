@@ -32,3 +32,63 @@
         transform: rotate(360deg);
     }
 }
+
+/* ===== PRINT STYLES — Payroll Table ===== */
+@media print {
+  /* Hide everything except payroll content */
+  body > *,
+  #root > * {
+    visibility: hidden;
+  }
+
+  /* If payslip is open, print only the payslip */
+  #payslip-content,
+  #payslip-content * {
+    visibility: visible;
+  }
+  #payslip-content {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  /* If no payslip open, print the payroll page */
+  [data-testid="payroll-page"],
+  [data-testid="payroll-page"] * {
+    visibility: visible;
+  }
+  [data-testid="payroll-page"] {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px;
+  }
+
+  /* Hide action buttons on print */
+  button,
+  select,
+  [data-testid="payroll-message"] {
+    display: none !important;
+  }
+
+  /* Table print styles */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  th, td {
+    border: 1px solid #e5e7eb;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  thead {
+    background-color: #f9fafb !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

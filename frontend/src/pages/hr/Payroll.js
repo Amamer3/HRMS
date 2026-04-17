@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, FileText, X, Printer } from "lucide-react";
+import { RefreshCw, FileText, X, Printer, Download } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
@@ -87,6 +87,39 @@ export default function Payroll() {
 
   const canGenerate = ["super_admin", "hr_admin"].includes(user?.role);
 
+  // CSV Export
+  const exportCSV = () => {
+    const headers = [
+      "Employee ID", "Employee Name", "Department",
+      "Base Salary (RM)", "Present Days", "Absent Days", "Late Count",
+      "Late Deductions (RM)", "Absence Deductions (RM)", "Total Deductions (RM)",
+      "Bonus (RM)", "Net Salary (RM)", "Status"
+    ];
+    const rows = payrolls.map(p => [
+      p.employee_id, p.employee_name, p.department,
+      p.base_salary, p.present_days, p.absent_days, p.late_count,
+      (p.late_deductions || 0).toFixed(2),
+      (p.absence_deductions || 0).toFixed(2),
+      (p.total_deductions || 0).toFixed(2),
+      p.bonus || 0, (p.net_salary || 0).toFixed(2), p.status
+    ]);
+    const csvContent = [headers, ...rows]
+      .map(row => row.map(v => `"${v}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `payroll_${months[month - 1]}_${year}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  // Print / PDF
+  const handlePrintTable = () => window.print();
+
   useEffect(() => { loadPayroll(); }, [month, year]);
 
   const loadPayroll = async () => {
@@ -124,7 +157,7 @@ export default function Payroll() {
           <h1 className="text-2xl font-bold text-gray-900">Payroll</h1>
           <p className="text-gray-500 text-sm">{payrolls.length} records for {months[month - 1]} {year}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <select value={month} onChange={(e) => setMonth(Number(e.target.value))} data-testid="payroll-month-select"
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
             {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
@@ -133,6 +166,18 @@ export default function Payroll() {
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
             {years.map(y => <option key={y}>{y}</option>)}
           </select>
+          {payrolls.length > 0 && (
+            <>
+              <button onClick={exportCSV} data-testid="export-csv-btn"
+                className="flex items-center gap-1.5 border border-gray-300 text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
+                <Download className="w-4 h-4" />CSV
+              </button>
+              <button onClick={handlePrintTable} data-testid="print-payroll-btn"
+                className="flex items-center gap-1.5 border border-gray-300 text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
+                <Printer className="w-4 h-4" />PDF
+              </button>
+            </>
+          )}
           {canGenerate && (
             <button onClick={handleGenerate} disabled={generating} data-testid="generate-payroll-btn"
               className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
